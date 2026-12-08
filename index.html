@@ -5,19 +5,31 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>掲示板</title>
 <style>
+  :root {
+    --bg: #f5f5f5;
+    --surface: #ffffff;
+    --border: #d4d4d4;
+    --text: #171717;
+    --muted: #525252;
+    --accent: #262626;
+    --accent-hover: #404040;
+    --notice-bg: #f0f0f0;
+  }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
-    background-color: #f4f4f4;
-    color: #111111;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
     line-height: 1.6;
     padding-bottom: 120px;
   }
   header {
-    background-color: #111111;
-    color: #ffffff;
-    padding: 16px 20px;
-    border-bottom: 1px solid #333333;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 20px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
   }
   .header-inner {
     max-width: 840px;
@@ -27,49 +39,35 @@
     align-items: center;
     gap: 12px;
   }
-  header h1 {
-    font-size: 1.25rem;
+  h1 {
+    font-size: 1.15rem;
     font-weight: 700;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.03em;
+    cursor: pointer;
   }
+  .btn {
+    background: var(--accent);
+    color: #fff;
+    border: 1px solid var(--accent);
+    padding: 7px 14px;
+    font-size: 0.85rem;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 0.15s;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--accent-hover); }
+  .btn-outline {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-outline:hover { background: #e5e5e5; }
+  .btn-sm { padding: 4px 10px; font-size: 0.78rem; }
   .container {
     max-width: 840px;
     margin: 20px auto;
     padding: 0 16px;
-  }
-  .btn {
-    background-color: #222222;
-    color: #ffffff;
-    border: 1px solid #222222;
-    padding: 8px 14px;
-    font-size: 0.875rem;
-    cursor: pointer;
-    border-radius: 3px;
-    transition: background-color 0.15s;
-  }
-  .btn:hover { background-color: #444444; }
-  .btn-outline {
-    background-color: #ffffff;
-    color: #111111;
-    border: 1px solid #999999;
-  }
-  .btn-outline:hover { background-color: #eeeeee; }
-  .btn-header {
-    background-color: #333333;
-    color: #ffffff;
-    border: 1px solid #666666;
-  }
-  .btn-header:hover { background-color: #555555; }
-  .btn-sm {
-    padding: 4px 10px;
-    font-size: 0.75rem;
-  }
-  .card {
-    background-color: #ffffff;
-    border: 1px solid #d4d4d4;
-    border-radius: 4px;
-    padding: 18px;
-    margin-bottom: 16px;
   }
   .toolbar {
     display: flex;
@@ -78,95 +76,99 @@
     align-items: center;
     gap: 10px;
     margin-bottom: 16px;
+    background: var(--surface);
+    padding: 12px 16px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
   }
   select, input[type="text"], input[type="password"], textarea {
     width: 100%;
-    padding: 9px 11px;
-    border: 1px solid #bbbbbb;
-    border-radius: 3px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
     font-size: 0.9rem;
-    background-color: #ffffff;
-    color: #111111;
+    background: var(--surface);
+    color: var(--text);
+    font-family: inherit;
   }
-  select:focus, input:focus, textarea:focus {
-    outline: none;
-    border-color: #111111;
-  }
-  .filter-select {
-    width: auto;
-    min-width: 200px;
-  }
-  .form-group { margin-bottom: 12px; }
-  .form-group label {
-    display: block;
-    font-size: 0.85rem;
-    font-weight: 600;
-    margin-bottom: 4px;
-    color: #333333;
-  }
-  .thread-item {
-    background-color: #ffffff;
-    border: 1px solid #d4d4d4;
+  .toolbar select { width: auto; min-width: 180px; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
     border-radius: 4px;
     padding: 16px;
     margin-bottom: 12px;
-    cursor: pointer;
-    transition: border-color 0.15s;
   }
-  .thread-item:hover { border-color: #111111; }
-  .thread-item.notice {
-    border-left: 4px solid #111111;
-    background-color: #fafafa;
+  .card.notice {
+    background: var(--notice-bg);
+    border-left: 4px solid var(--accent);
+  }
+  .thread-item { cursor: pointer; transition: border-color 0.15s; }
+  .thread-item:hover { border-color: #737373; }
+  .meta {
+    font-size: 0.8rem;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 6px;
   }
   .badge {
     display: inline-block;
-    font-size: 0.75rem;
     padding: 2px 8px;
-    border: 1px solid #666666;
-    border-radius: 2px;
-    background-color: #eeeeee;
-    color: #111111;
-    margin-right: 8px;
+    font-size: 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    background: var(--surface);
+    color: var(--text);
+    font-weight: 600;
   }
-  .badge.notice-badge {
-    background-color: #111111;
-    color: #ffffff;
-    border-color: #111111;
+  .card.notice .badge {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
   }
   .thread-title {
     font-size: 1.05rem;
     font-weight: 700;
-    margin: 6px 0;
+    margin-bottom: 6px;
+    word-break: break-word;
   }
-  .meta {
-    font-size: 0.8rem;
-    color: #555555;
-  }
-  .content-text {
+  .body-text {
+    font-size: 0.92rem;
     white-space: pre-wrap;
     word-break: break-word;
-    margin-top: 10px;
-    font-size: 0.95rem;
   }
-  .comment-box {
-    border-top: 1px solid #e0e0e0;
-    padding: 12px 0;
+  .form-group { margin-bottom: 12px; }
+  .form-group label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 600;
+    margin-bottom: 4px;
+    color: var(--muted);
   }
-  .comment-box:first-child { border-top: none; }
+  .comment-list { margin-top: 16px; }
+  .comment-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+  }
   .comment-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
     font-size: 0.8rem;
-    color: #555555;
+    color: var(--muted);
     margin-bottom: 4px;
+    gap: 8px;
   }
   .status-msg {
     padding: 12px;
-    background-color: #eeeeee;
-    border: 1px solid #cccccc;
-    border-radius: 3px;
-    margin-bottom: 16px;
+    text-align: center;
+    color: var(--muted);
     font-size: 0.9rem;
   }
   .hidden { display: none !important; }
@@ -174,125 +176,129 @@
     position: fixed;
     right: 20px;
     bottom: 24px;
-    background-color: #111111;
-    color: #ffffff;
-    border: 1px solid #444444;
+    z-index: 200;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 4px;
     padding: 10px 14px;
-    font-size: 0.85rem;
-    border-radius: 3px;
+    font-size: 0.82rem;
     cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.18);
     display: none;
-    z-index: 100;
   }
-  #scrollTopBtn:hover { background-color: #333333; }
+  #scrollTopBtn:hover { background: var(--accent-hover); }
 </style>
 </head>
 <body>
 
 <header>
   <div class="header-inner">
-    <h1>掲示板</h1>
-    <button class="btn btn-header" onclick="loadData()">↻ 再読み込み</button>
+    <h1 onclick="showListView()">モノトーン掲示板</h1>
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-outline btn-sm" onclick="loadData()">↻ 再読み込み</button>
+      <button class="btn btn-sm" id="toggleNewThreadBtn" onclick="toggleNewThreadForm()">＋ 新規スレッド</button>
+    </div>
   </div>
 </header>
 
 <div class="container">
-  <div id="statusBox" class="status-msg hidden"></div>
-
-  <!-- 一覧ビュー -->
-  <div id="listView">
-    <div class="toolbar">
-      <div>
-        <select id="genreFilter" class="filter-select" onchange="renderThreads()">
-          <option value="ALL">すべてのジャンル</option>
-          <option value="運営からのお知らせ">運営からのお知らせ</option>
-          <option value="雑談">雑談</option>
-          <option value="質問">質問</option>
-          <option value="相談">相談</option>
-          <option value="その他">その他</option>
-        </select>
-      </div>
-      <button class="btn" onclick="toggleCreateForm()">＋ 新規スレッド作成</button>
+  <!-- 新規スレッド作成フォーム -->
+  <div id="newThreadSection" class="card hidden">
+    <h2 style="font-size:1rem; margin-bottom:12px;">新規スレッド作成</h2>
+    <div class="form-group">
+      <label>ジャンル</label>
+      <select id="newThreadGenre">
+        <option value="雑談">雑談</option>
+        <option value="質問・相談">質問・相談</option>
+        <option value="情報共有">情報共有</option>
+        <option value="その他">その他</option>
+      </select>
     </div>
-
-    <!-- 新規スレッド作成フォーム -->
-    <div id="createThreadCard" class="card hidden">
-      <h2 style="font-size:1rem; margin-bottom:12px;">新規スレッド作成</h2>
-      <div class="form-group">
-        <label>ジャンル</label>
-        <select id="newGenre">
-          <option value="雑談">雑談</option>
-          <option value="質問">質問</option>
-          <option value="相談">相談</option>
-          <option value="その他">その他</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label>タイトル（必須）</label>
-        <input type="text" id="newTitle" placeholder="スレッドのタイトル">
-      </div>
-      <div class="form-group">
-        <label>投稿者名</label>
-        <input type="text" id="newAuthor" placeholder="名無しさん">
-      </div>
-      <div class="form-group">
-        <label>本文（必須）</label>
-        <textarea id="newContent" rows="4" placeholder="本文を入力してください"></textarea>
-      </div>
-      <div class="form-group">
-        <label>削除用パスワード（任意・空欄の場合はパスワードなしで削除可）</label>
-        <input type="password" id="newPassword" placeholder="未設定でも可">
-      </div>
-      <div style="display:flex; gap:8px;">
-        <button class="btn" onclick="submitThread()">作成する</button>
-        <button class="btn btn-outline" onclick="toggleCreateForm()">キャンセル</button>
-      </div>
+    <div class="form-group">
+      <label>タイトル（必須）</label>
+      <input type="text" id="newThreadTitle" placeholder="スレッドのタイトル">
     </div>
-
-    <div id="threadList"></div>
+    <div class="form-group">
+      <label>投稿者名（任意・空欄で名無し）</label>
+      <input type="text" id="newThreadAuthor" placeholder="名無し">
+    </div>
+    <div class="form-group">
+      <label>本文（必須）</label>
+      <textarea id="newThreadBody" rows="4" placeholder="本文を入力してください"></textarea>
+    </div>
+    <div class="form-group">
+      <label>削除用パスワード（任意・空欄の場合はパスワードなしで削除可能）</label>
+      <input type="password" id="newThreadPassword" placeholder="未設定でも投稿できます">
+    </div>
+    <div style="display:flex; gap:8px; justify-content:flex-end;">
+      <button class="btn btn-outline" onclick="toggleNewThreadForm()">キャンセル</button>
+      <button class="btn" onclick="submitThread()">作成する</button>
+    </div>
   </div>
 
-  <!-- 詳細ビュー -->
-  <div id="detailView" class="hidden">
+  <!-- スレッド一覧ビュー -->
+  <div id="listView">
     <div class="toolbar">
-      <button class="btn btn-outline" onclick="showListView()">← 一覧へ戻る</button>
-      <button class="btn btn-outline" onclick="loadData()">↻ 再読み込み</button>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span style="font-size:0.85rem; color:var(--muted);">ジャンル絞り込み:</span>
+        <select id="genreFilter" onchange="renderThreadList()">
+          <option value="ALL">すべて表示</option>
+          <option value="運営からのお知らせ">運営からのお知らせ</option>
+          <option value="雑談">雑談</option>
+          <option value="質問・相談">質問・相談</option>
+          <option value="情報共有">情報共有</option>
+          <option value="その他">その他</option>
+        </select>
+      </div>
+      <span id="threadCount" style="font-size:0.82rem; color:var(--muted);"></span>
     </div>
+    <div id="threadListContainer">
+      <div class="status-msg">読み込み中...</div>
+    </div>
+  </div>
 
-    <div id="threadDetailCard" class="card"></div>
+  <!-- スレッド詳細ビュー -->
+  <div id="detailView" class="hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <button class="btn btn-outline btn-sm" onclick="showListView()">← 一覧へ戻る</button>
+      <button class="btn btn-outline btn-sm" onclick="loadData()">↻ 再読み込み</button>
+    </div>
+    <div id="threadDetailContainer"></div>
 
-    <div class="card">
+    <div class="comment-list">
       <h3 style="font-size:0.95rem; margin-bottom:10px;">コメント一覧</h3>
-      <div id="commentList"></div>
+      <div id="commentListContainer"></div>
     </div>
 
-    <div class="card">
+    <div class="card" style="margin-top:16px;">
       <h3 style="font-size:0.95rem; margin-bottom:10px;">コメントを投稿する</h3>
       <div class="form-group">
-        <label>名前</label>
-        <input type="text" id="commentAuthor" placeholder="名無しさん">
+        <label>名前（任意）</label>
+        <input type="text" id="commentAuthor" placeholder="名無し">
       </div>
       <div class="form-group">
         <label>コメント本文（必須）</label>
-        <textarea id="commentContent" rows="3" placeholder="コメントを入力してください"></textarea>
+        <textarea id="commentBody" rows="3" placeholder="コメントを入力してください"></textarea>
       </div>
       <div class="form-group">
-        <label>削除用パスワード（任意・空欄の場合はパスワードなしで削除可）</label>
-        <input type="password" id="commentPassword" placeholder="未設定でも可">
+        <label>削除用パスワード（任意・空欄の場合はパスワードなしで削除可能）</label>
+        <input type="password" id="commentPassword" placeholder="未設定でも投稿できます">
       </div>
-      <button class="btn" onclick="submitComment()">コメント投稿</button>
+      <div style="text-align:right;">
+        <button class="btn" onclick="submitComment()">コメント投稿</button>
+      </div>
     </div>
   </div>
 </div>
 
-<button id="scrollTopBtn" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">▲ 最上部へ移動</button>
+<button id="scrollTopBtn" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })">▲ 最上部へ移動</button>
 
 <script>
-  // ▼ ここにGASのウェブアプリURL（末尾 /exec）を貼り付けてください
-  const GAS_URL = "https://script.google.com/macros/s/AKfycbx14nHG_fkt8fg_DzpZ4InSb6WGKb61auydoUzg7f1TPPf0GJREr6LO4CBiYlD59ddK0g/exec";
+  // ▼ ここにデプロイした GAS のウェブアプリ URL（末尾が /exec）を貼り付けてください
+  const GAS_URL = "https://script.google.com/macros/s/AKfycbx48EpRTt7OGhXDHJtA1G_8xp4R_8AiGlRkVd62_Ikf_GX5e6Zx5rQ4Oc1RWKEpTnW_ww/exec";
 
   let allThreads = [];
-  let allComments = [];
   let currentThreadId = null;
 
   window.addEventListener("scroll", () => {
@@ -300,84 +306,80 @@
     btn.style.display = window.scrollY > 250 ? "block" : "none";
   });
 
-  function showStatus(msg, isError = false) {
-    const box = document.getElementById("statusBox");
-    box.textContent = msg;
-    box.style.borderColor = isError ? "#111111" : "#cccccc";
-    box.style.fontWeight = isError ? "700" : "400";
-    box.classList.remove("hidden");
-  }
-
-  function hideStatus() {
-    document.getElementById("statusBox").classList.add("hidden");
+  function checkGasUrl() {
+    if (!GAS_URL || GAS_URL.includes("ここにGAS")) {
+      alert("HTMLファイル内の GAS_URL に、デプロイしたウェブアプリのURLを設定してください。");
+      return false;
+    }
+    return true;
   }
 
   async function apiRequest(payload) {
-    if (!GAS_URL || GAS_URL.includes("ここにGAS")) {
-      throw new Error("HTML内の GAS_URL にデプロイしたウェブアプリのURLを設定してください。");
-    }
-    const res = await fetch(GAS_URL, {
+    if (!checkGasUrl()) throw new Error("GAS_URLが未設定です");
+    const url = new URL(GAS_URL);
+    url.searchParams.set("action", payload.action);
+
+    const res = await fetch(url.toString(), {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify(payload)
     });
-    if (!res.ok) {
-      throw new Error("通信エラーが発生しました (HTTP " + res.status + ")");
+    const text = await res.text();
+    let json;
+    try {
+      json = JSON.parse(text);
+    } catch (e) {
+      throw new Error("サーバーから不正な応答が返りました");
     }
-    const data = await res.json();
-    if (data.status !== "success") {
-      throw new Error(data.message || "処理に失敗しました");
+    if (json.status !== "ok") {
+      throw new Error(json.message || "不明なエラーが発生しました");
     }
-    return data;
+    return json;
   }
 
   async function loadData() {
-    showStatus("読み込み中...");
+    const container = document.getElementById("threadListContainer");
+    if (allThreads.length === 0) {
+      container.innerHTML = '<div class="status-msg">読み込み中...</div>';
+    }
     try {
-      const data = await apiRequest({ action: "getAll" });
-      allThreads = data.threads || [];
-      allComments = data.comments || [];
-      hideStatus();
+      const res = await apiRequest({ action: "getAll" });
+      allThreads = res.data || [];
+      renderThreadList();
       if (currentThreadId) {
-        const exists = allThreads.some(t => t.id === currentThreadId);
-        if (exists) {
-          renderDetail();
-        } else {
-          showListView();
-        }
-      } else {
-        renderThreads();
+        renderThreadDetail(currentThreadId);
       }
     } catch (err) {
-      showStatus("読み込みに失敗しました: " + err.message, true);
+      container.innerHTML = `<div class="status-msg">読み込みに失敗しました: ${escapeHtml(err.message)}</div>`;
     }
   }
 
-  function toggleCreateForm() {
-    document.getElementById("createThreadCard").classList.toggle("hidden");
-  }
-
-  function renderThreads() {
+  function renderThreadList() {
     const filter = document.getElementById("genreFilter").value;
-    const listEl = document.getElementById("threadList");
-    const filtered = allThreads.filter(t => filter === "ALL" || t.genre === filter);
+    const filtered = filter === "ALL"
+      ? allThreads
+      : allThreads.filter(t => t.genre === filter);
+
+    document.getElementById("threadCount").textContent = `${filtered.length} 件のスレッド`;
+    const container = document.getElementById("threadListContainer");
 
     if (filtered.length === 0) {
-      listEl.innerHTML = '<div class="card meta">スレッドがありません。</div>';
+      container.innerHTML = '<div class="status-msg">該当するスレッドはありません</div>';
       return;
     }
 
-    listEl.innerHTML = filtered.map(t => {
-      const count = allComments.filter(c => c.threadId === t.id).length;
+    container.innerHTML = filtered.map(t => {
       const isNotice = t.genre === "運営からのお知らせ";
       return `
-        <div class="thread-item ${isNotice ? "notice" : ""}" onclick="openThread('${escapeHtml(t.id)}')">
-          <div>
-            <span class="badge ${isNotice ? "notice-badge" : ""}">${escapeHtml(t.genre)}</span>
-            <span class="meta">${escapeHtml(t.createdAt)} / 投稿者: ${escapeHtml(t.author)} / コメント: ${count}件</span>
+        <div class="card thread-item ${isNotice ? "notice" : ""}" onclick="openThread('${escapeHtml(t.id)}')">
+          <div class="meta">
+            <span class="badge">${escapeHtml(t.genre)}</span>
+            <span>投稿者: ${escapeHtml(t.author)}</span>
+            <span>コメント: ${(t.comments || []).length}件</span>
+            <span>更新: ${escapeHtml(t.updatedAt)}</span>
           </div>
           <div class="thread-title">${escapeHtml(t.title)}</div>
-          <div class="meta">${escapeHtml(t.content.slice(0, 90))}${t.content.length > 90 ? "..." : ""}</div>
+          <div class="body-text" style="color:var(--muted); max-height:4.8em; overflow:hidden;">${escapeHtml(t.body)}</div>
         </div>
       `;
     }).join("");
@@ -386,156 +388,158 @@
   function openThread(id) {
     currentThreadId = id;
     document.getElementById("listView").classList.add("hidden");
+    document.getElementById("newThreadSection").classList.add("hidden");
     document.getElementById("detailView").classList.remove("hidden");
+    renderThreadDetail(id);
     window.scrollTo({ top: 0, behavior: "smooth" });
-    renderDetail();
   }
 
   function showListView() {
     currentThreadId = null;
     document.getElementById("detailView").classList.add("hidden");
     document.getElementById("listView").classList.remove("hidden");
-    renderThreads();
+    renderThreadList();
   }
 
-  function renderDetail() {
-    const thread = allThreads.find(t => t.id === currentThreadId);
-    if (!thread) return;
-
-    const isNotice = thread.genre === "運営からのお知らせ";
-    document.getElementById("threadDetailCard").innerHTML = `
-      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
-        <div>
-          <span class="badge ${isNotice ? "notice-badge" : ""}">${escapeHtml(thread.genre)}</span>
-          <span class="meta">${escapeHtml(thread.createdAt)} / 投稿者: ${escapeHtml(thread.author)}</span>
+  function renderThreadDetail(id) {
+    const t = allThreads.find(item => item.id === id);
+    if (!t) {
+      showListView();
+      return;
+    }
+    const isNotice = t.genre === "運営からのお知らせ";
+    document.getElementById("threadDetailContainer").innerHTML = `
+      <div class="card ${isNotice ? "notice" : ""}">
+        <div class="meta" style="justify-content:space-between;">
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <span class="badge">${escapeHtml(t.genre)}</span>
+            <span>投稿者: ${escapeHtml(t.author)}</span>
+            <span>作成: ${escapeHtml(t.createdAt)}</span>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="deleteThread('${escapeHtml(t.id)}')">削除</button>
         </div>
-        <button class="btn btn-outline btn-sm" onclick="deleteThread('${escapeHtml(thread.id)}')">スレッド削除</button>
+        <div class="thread-title" style="font-size:1.2rem; margin:8px 0;">${escapeHtml(t.title)}</div>
+        <div class="body-text">${escapeHtml(t.body)}</div>
       </div>
-      <h2 style="font-size:1.2rem; margin-top:10px;">${escapeHtml(thread.title)}</h2>
-      <div class="content-text">${escapeHtml(thread.content)}</div>
     `;
 
-    const comments = allComments.filter(c => c.threadId === currentThreadId);
-    const commentListEl = document.getElementById("commentList");
+    const comments = t.comments || [];
+    const cContainer = document.getElementById("commentListContainer");
     if (comments.length === 0) {
-      commentListEl.innerHTML = '<div class="meta">まだコメントはありません。</div>';
+      cContainer.innerHTML = '<div class="status-msg">まだコメントはありません</div>';
     } else {
-      commentListEl.innerHTML = comments.map((c, idx) => `
-        <div class="comment-box">
+      cContainer.innerHTML = comments.map((c, idx) => `
+        <div class="comment-item">
           <div class="comment-header">
-            <span>${idx + 1}. ${escapeHtml(c.author)} （${escapeHtml(c.createdAt)}）</span>
+            <span>${idx + 1}. <strong>${escapeHtml(c.author)}</strong> (${escapeHtml(c.createdAt)})</span>
             <button class="btn btn-outline btn-sm" onclick="deleteComment('${escapeHtml(c.id)}')">削除</button>
           </div>
-          <div class="content-text" style="margin-top:4px;">${escapeHtml(c.content)}</div>
+          <div class="body-text">${escapeHtml(c.body)}</div>
         </div>
       `).join("");
     }
   }
 
-  async function submitThread() {
-    const genre = document.getElementById("newGenre").value;
-    const title = document.getElementById("newTitle").value.trim();
-    const author = document.getElementById("newAuthor").value.trim();
-    const content = document.getElementById("newContent").value.trim();
-    const password = document.getElementById("newPassword").value;
+  function toggleNewThreadForm() {
+    const sec = document.getElementById("newThreadSection");
+    sec.classList.toggle("hidden");
+  }
 
-    if (!title || !content) {
+  async function submitThread() {
+    const genre = document.getElementById("newThreadGenre").value;
+    const title = document.getElementById("newThreadTitle").value.trim();
+    const author = document.getElementById("newThreadAuthor").value.trim();
+    const body = document.getElementById("newThreadBody").value.trim();
+    const password = document.getElementById("newThreadPassword").value;
+
+    if (!title || !body) {
       alert("タイトルと本文を入力してください。");
       return;
     }
 
-    showStatus("スレッドを作成中...");
     try {
       await apiRequest({
         action: "createThread",
-        genre,
-        title,
-        author,
-        content,
-        password
+        genre, title, author, body, password
       });
-      document.getElementById("newTitle").value = "";
-      document.getElementById("newContent").value = "";
-      document.getElementById("newPassword").value = "";
-      document.getElementById("createThreadCard").classList.add("hidden");
+      document.getElementById("newThreadTitle").value = "";
+      document.getElementById("newThreadBody").value = "";
+      document.getElementById("newThreadPassword").value = "";
+      document.getElementById("newThreadSection").classList.add("hidden");
       await loadData();
     } catch (err) {
-      showStatus("作成エラー: " + err.message, true);
+      alert("作成に失敗しました: " + err.message);
     }
   }
 
   async function submitComment() {
+    if (!currentThreadId) return;
     const author = document.getElementById("commentAuthor").value.trim();
-    const content = document.getElementById("commentContent").value.trim();
+    const body = document.getElementById("commentBody").value.trim();
     const password = document.getElementById("commentPassword").value;
 
-    if (!content) {
+    if (!body) {
       alert("コメント本文を入力してください。");
       return;
     }
 
-    showStatus("コメントを投稿中...");
     try {
       await apiRequest({
         action: "createComment",
         threadId: currentThreadId,
-        author,
-        content,
-        password
+        author, body, password
       });
-      document.getElementById("commentContent").value = "";
+      document.getElementById("commentBody").value = "";
       document.getElementById("commentPassword").value = "";
       await loadData();
     } catch (err) {
-      showStatus("投稿エラー: " + err.message, true);
+      alert("投稿に失敗しました: " + err.message);
     }
   }
 
-  async function deleteThread(id) {
-    const pw = prompt("削除用パスワードを入力してください（未設定の場合は空欄のままOKを押してください）:");
+  async function deleteThread(threadId) {
+    const pw = prompt("削除用パスワードを入力してください（パスワード未設定の場合は空欄のままOKを押してください）:");
     if (pw === null) return;
-
-    showStatus("削除中...");
     try {
       await apiRequest({
         action: "deleteThread",
-        id,
+        threadId: threadId,
         password: pw
       });
+      alert("スレッドを削除しました。");
       showListView();
       await loadData();
     } catch (err) {
-      showStatus("削除エラー: " + err.message, true);
+      alert("削除に失敗しました: " + err.message);
     }
   }
 
-  async function deleteComment(id) {
-    const pw = prompt("削除用パスワードを入力してください（未設定の場合は空欄のままOKを押してください）:");
+  async function deleteComment(commentId) {
+    const pw = prompt("削除用パスワードを入力してください（パスワード未設定の場合は空欄のままOKを押してください）:");
     if (pw === null) return;
-
-    showStatus("削除中...");
     try {
       await apiRequest({
         action: "deleteComment",
-        id,
+        commentId: commentId,
         password: pw
       });
+      alert("コメントを削除しました。");
       await loadData();
     } catch (err) {
-      showStatus("削除エラー: " + err.message, true);
+      alert("削除に失敗しました: " + err.message);
     }
   }
 
   function escapeHtml(str) {
-    return String(str || "")
+    return String(str ?? "")
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
+      .replace(/'/g, "&#039;");
   }
 
-  loadData();
+  window.addEventListener("DOMContentLoaded", loadData);
 </script>
 </body>
 </html>
