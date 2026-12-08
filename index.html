@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>スプレッドシート掲示板</title>
+  <style>
+    body { font-family: sans-serif; max-width: 750px; margin: 20px auto; padding: 0 15px; background: #f4f4f4; }
+    .box { background: #fff; padding: 15px; margin-bottom: 20px; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    input, textarea, select { width: 100%; box-sizing: border-box; margin-bottom: 10px; padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
+    .row { display: flex; gap: 10px; }
+    .row > * { flex: 1; }
+    button { padding: 8px 16px; cursor: pointer; background: #0066cc; color: #fff; border: none; border-radius: 4px; }
+    button:disabled { background: #999; }
+    .btn-del { background: #dc3545; padding: 3px 8px; font-size: 0.8em; margin-left: 8px; }
+    .badge { background: #e0ecf8; color: #0055aa; padding: 2px 8px; border-radius: 12px; font-size: 0.8em; margin-right: 6px; }
+    .thread-item { border-bottom: 1px solid #eee; padding: 12px 0; display: flex; justify-content: space-between; align-items: center; }
+    .thread-main { cursor: pointer; flex: 1; }
+    .thread-main:hover strong { text-decoration: underline; }
+    .comment { border-top: 1px solid #eee; padding: 12px 0; }
+    .comment img { max-width: 100%; max-height: 300px; border-radius: 4px; margin-top: 8px; display: block; }
+    .meta { font-size: 0.85em; color: #666; }
+  </style>
+</head>
+<body>
+
+  <h1>掲示板</h1>
+
+  <!-- スレッド一覧画面 -->
+  <div id="list-view">
+    <div class="box">
+      <h3>新規スレッド作成</h3>
+      <div class="row">
+        <select id="new-category" title="ジャンルを選択"></select>
+        <input type="text" id="new-author" placeholder="名前（省略可）">
+        <input type="password" id="new-delkey" placeholder="削除キー（任意）">
+      </div>
+      <input type="text" id="new-title" placeholder="スレッドのタイトル（必須）">
+      <textarea id="new-body" rows="3" placeholder="最初のコメント（省略可）"></textarea>
+      <input type="file" id="new-image" accept="image/*">
+      <button id="create-thread-btn" onclick="createThread()">スレッドを立てる</button>
+    </div>
+
+    <div class="box">
+      <h3>スレッド検索・絞り込み</h3>
+      <div class="row">
+        <select id="search-category" onchange="renderThreads()">
+          <option value="">すべてのジャンル</option>
+        </select>
+        <input type="text" id="search-keyword" placeholder="タイトルで検索..." oninput="renderThreads()">
+      </div>
+      <div id="thread-list">読み込み中...</div>
+    </div>
+  </div>
+
+  <!-- スレッド詳細画面 -->
+  <div id="detail-view" style="display:none;">
+    <button onclick="showListView()" style="margin-bottom: 15px; background: #666;">← 一覧に戻る</button>
+    <div class="box">
+      <div id="detail-header"></div>
+      <div id="comment-list"></div>
+    </div>
+
+    <div class="box">
+      <h3>コメントを書き込む</h3>
+      <div class="row">
+        <input type="text" id="comment-author" placeholder="名前（省略可）">
+        <input type="password" id="comment-delkey" placeholder="削除キー（任意）">
+      </div>
+      <textarea id="comment-body" rows="3" placeholder="コメント本文"></textarea>
+      <input type="file" id="comment-image" accept="image/*">
+      <button id="add-comment-btn" onclick="addComment()">書き込む</button>
+    </div>
+  </div>
+
+  <script>
+    // ★ここにGASのウェブアプリURLを貼り付けてください
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbxDvxvPkxKbiNLRbW1wWc5cQ0RCyZWtgPVv9RzfoC7YYjWeKCtSGCPdiVNxIWj4BLwBdw/exec';
+
+    let allThreads = [];
+    let allComments = [];
+    let categories = [];
+    let currentThreadId = null;
+
+    window.onload = fetchData;
+
+    async function fetchData() {
+      try {
+        const res = await fetch(GAS_URL);
+        const data = await res.json();
+        allThreads = data.threads.reverse();
+        allComments = data.comments;
+        categories = data.categories && data.categories.length ? data.categories : ['その他'];
+        renderCategoryOptions();
+        renderThreads();
+        if (currentThreadId) renderComments(currentThreadId);
+      } catch (e) {
+        document.getElementById('thread-list').innerText = '読み込みに失敗しました。URLを確認してください。';
+      }
+    }
+
+    function renderCategoryOptions() {
+      const newCat = document.getElementById('new-category');
+      const searchCat = document.getElementById('search-category');
+      const currentNew = newCat.value;
+      const currentSearch = searchCat.value;
+
+      newCat.innerHTML = categories.map(c => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('');
+      if (currentNew && categories.includes(currentNew)) newCat.value = currentNew;
+
+      searchCat.innerHTML = '<option value="">すべてのジャンル</option>' +
+        categories.map(c => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('');
+      searchCat.value = currentSearch;
+    }
+
+    function renderThreads() {
+      const keyword = document.getElementById('search-keyword').value.toLowerCase();
+      const selectedCat = document.getElementById('search-category').value;
+
+      const filtered = allThreads.filter(t => {
+        const matchTitle = String(t.title).toLowerCase().includes(keyword);
+        const matchCat = !selectedCat || t.category === selectedCat;
+        return matchTitle && matchCat;
+      });
+
+      const listEl = document.getElementById('thread-list');
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<p>該当するスレッドがありません。</p>';
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(t => {
+        const count = allComments.filter(c => c.thread_id === t.thread_id).length;
+        return `
+          <div class="thread-item">
+            <div class="thread-main" onclick="openThread('${t.thread_id}')">
+              <span class="badge">${escapeHTML(t.category || 'その他')}</span>
+              <strong>${escapeHTML(t.title)}</strong> (${count})
+              <div class="meta">作成者: ${escapeHTML(t.author)} | ${t.created_at}</div>
+            </div>
+            <button class="btn-del" onclick="deleteItem('thread', '${t.thread_id}')">削除</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openThread(threadId) {
+      currentThreadId = threadId;
+      const thread = allThreads.find(t => t.thread_id === threadId);
+      if (!thread) return showListView();
+
+      document.getElementById('detail-header').innerHTML = `
+        <span class="badge">${escapeHTML(thread.category || 'その他')}</span>
+        <h2 style="margin: 8px 0;">${escapeHTML(thread.title)}</h2>
+      `;
+      document.getElementById('list-view').style.display = 'none';
+      document.getElementById('detail-view').style.display = 'block';
+      renderComments(threadId);
+    }
+
+    function showListView() {
+      currentThreadId = null;
+      document.getElementById('detail-view').style.display = 'none';
+      document.getElementById('list-view').style.display = 'block';
+    }
+
+    function renderComments(threadId) {
+      const comments = allComments.filter(c => c.thread_id === threadId);
+      const listEl = document.getElementById('comment-list');
+      if (comments.length === 0) {
+        listEl.innerHTML = '<p>まだコメントがありません。</p>';
+        return;
+      }
+      listEl.innerHTML = comments.map((c, index) => `
+        <div class="comment">
+          <div class="meta">
+            ${index + 1}: <strong>${escapeHTML(c.author)}</strong> (${c.created_at})
+            <button class="btn-del" onclick="deleteItem('comment', '${c.comment_id}')">削除</button>
+          </div>
+          ${c.body ? `<p style="white-space: pre-wrap;">${escapeHTML(c.body)}</p>` : ''}
+          ${c.image_url ? `<img src="${escapeHTML(c.image_url)}" alt="添付画像">` : ''}
+        </div>
+      `).join('');
+    }
+
+    function readImageFile(fileInput) {
+      return new Promise((resolve) => {
+        const file = fileInput.files[0];
+        if (!file) return resolve(null);
+        const reader = new FileReader();
+        reader.onload = () => {
+          const base64 = reader.result.split(',')[1];
+          resolve({ imageBase64: base64, imageType: file.type, imageName: file.name });
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function createThread() {
+      const title = document.getElementById('new-title').value.trim();
+      if (!title) return alert('タイトルを入力してください');
+
+      const btn = document.getElementById('create-thread-btn');
+      btn.disabled = true;
+      btn.innerText = '送信中...';
+
+      const imgData = await readImageFile(document.getElementById('new-image'));
+      const payload = {
+        action: 'createThread',
+        category: document.getElementById('new-category').value,
+        title,
+        author: document.getElementById('new-author').value.trim(),
+        body: document.getElementById('new-body').value.trim(),
+        deleteKey: document.getElementById('new-delkey').value.trim(),
+        ...imgData
+      };
+
+      await fetch(GAS_URL, { method: 'POST', body: JSON.stringify(payload) });
+
+      document.getElementById('new-title').value = '';
+      document.getElementById('new-body').value = '';
+      document.getElementById('new-image').value = '';
+      btn.disabled = false;
+      btn.innerText = 'スレッドを立てる';
+      await fetchData();
+    }
+
+    async function addComment() {
+      const body = document.getElementById('comment-body').value.trim();
+      const fileInput = document.getElementById('comment-image');
+      if (!body && !fileInput.files[0]) return alert('本文または画像を入力してください');
+
+      const btn = document.getElementById('add-comment-btn');
+      btn.disabled = true;
+      btn.innerText = '送信中...';
+
+      const imgData = await readImageFile(fileInput);
+      const payload = {
+        action: 'addComment',
+        thread_id: currentThreadId,
+        author: document.getElementById('comment-author').value.trim(),
+        body,
+        deleteKey: document.getElementById('comment-delkey').value.trim(),
+        ...imgData
+      };
+
+      await fetch(GAS_URL, { method: 'POST', body: JSON.stringify(payload) });
+
+      document.getElementById('comment-body').value = '';
+      fileInput.value = '';
+      btn.disabled = false;
+      btn.innerText = '書き込む';
+      await fetchData();
+    }
+
+    async function deleteItem(targetType, targetId) {
+      const deleteKey = prompt('投稿時に設定した削除キーを入力してください:');
+      if (deleteKey === null) return;
+
+      const res = await fetch(GAS_URL, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'delete', targetType, targetId, deleteKey })
+      });
+      const result = await res.json();
+      if (result.status === 'error') {
+        alert(result.message);
+      } else {
+        alert('削除しました');
+        if (targetType === 'thread') showListView();
+        await fetchData();
+      }
+    }
+
+    function escapeHTML(str) {
+      return String(str).replace(/[&<>"']/g, match => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[match]));
+    }
+  </script>
+</body>
+</html>
